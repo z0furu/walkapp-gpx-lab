@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="WalkApp GPX Lab" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>合成三角形</name><trkseg>
+    <trkpt lat="0.0000" lon="0.0000"/>
+    <trkpt lat="0.0000" lon="0.0010"/>
+    <trkpt lat="0.0010" lon="0.0010"/>
+    <trkpt lat="0.0000" lon="0.0000"/>
+  </trkseg></trk>
+</gpx>

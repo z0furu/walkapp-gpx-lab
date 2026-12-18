@@ -1,0 +1,2 @@
+# 第三方元件
+此倉庫只含專案原始碼、合成範例與 Gradle Wrapper 所需檔案，未提交建置產物或相依套件快取。Gradle Wrapper 來自 [Gradle 8.10.2](https://github.com/gradle/gradle/tree/v8.10.2)，採 Apache-2.0；此倉庫的 LICENSE 亦包含該授權全文。Gradle 下載的其他相依項依各自條款授權，請以其上游授權、NOTICE 和發行中繼資料為準；完整的直接相依項與版本見 [版本目錄](gradle/libs.versions.toml)。Google Play services 另外適用 [Google 的條款](https://developers.google.com/android/guides/terms)。地圖資料 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，不受此倉庫程式碼授權涵蓋。
