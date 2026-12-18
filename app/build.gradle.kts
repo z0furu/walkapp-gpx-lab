@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "org.routelab.manual"
+    namespace = "com.walkapp"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "org.routelab.manual"
+        applicationId = "com.walkapp"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.play.services.location)
+    implementation(libs.androidx.health.connect.client)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
