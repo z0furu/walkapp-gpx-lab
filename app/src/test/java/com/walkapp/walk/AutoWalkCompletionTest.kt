@@ -136,4 +136,21 @@ class AutoWalkCompletionTest {
         assertNull(shadowOf(window.get()).nextStartedActivity)
         window.pause().stop().destroy()
     }
+
+    @Test
+    fun onlyValidCoordinatesTakeOverWalkingAndStayFixed() {
+        val controller = Robolectric.buildService(WalkService::class.java).create()
+        val service = controller.get()
+        JumpSettings(service).allowAdb = true
+        start(service, "fixture-jump", 1)
+        val before = repo.state.value
+        val jump = Intent(WalkService.ACTION_JUMP).putExtra("lat", 1.25).putExtra("lon", 181.0)
+        service.onStartCommand(jump, 0, 2)
+        assertEquals(before, repo.state.value)
+        service.onStartCommand(jump.putExtra("lon", -2.5), 0, 3)
+        main.idleFor(Duration.ofSeconds(5))
+        assertEquals(WalkStatus.HOLDING, repo.state.value.status)
+        assertEquals(LatLng(1.25, -2.5), repo.state.value.current)
+        controller.destroy()
+    }
 }

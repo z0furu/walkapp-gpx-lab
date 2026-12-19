@@ -7,6 +7,7 @@ import kotlin.random.Random
 class HoldSimulator(
     private val anchor: LatLng,
     random: Random,
+    private val fixed: Boolean = false,
 ) {
     private val eastNoise = SmoothNoise(-1.0, 1.0, 0.2, random)
     private val northNoise = SmoothNoise(-1.0, 1.0, 0.2, random)
@@ -20,8 +21,10 @@ class HoldSimulator(
         val accuracy = accuracyNoise.next(dt).toFloat()
         val bearing = bearingNoise.next(dt)
 
-        val shiftedEast = GeoMath.offset(anchor, 90.0, east)
-        val latLng = GeoMath.offset(shiftedEast, 0.0, north)
+        val latLng = if (fixed) anchor else {
+            val shiftedEast = GeoMath.offset(anchor, 90.0, east)
+            GeoMath.offset(shiftedEast, 0.0, north)
+        }
 
         return WalkSample(
             latLng = latLng,

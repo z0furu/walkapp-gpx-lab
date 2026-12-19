@@ -17,6 +17,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,12 +30,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.walkapp.geo.CoordinateParser
 import com.walkapp.geo.LatLng
 import com.walkapp.geo.Place
+import com.walkapp.walk.JumpSettings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -47,6 +50,9 @@ fun JumpDialog(
     onPick: (Place) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val settings = remember(context) { JumpSettings(context) }
+    var allowAdb by remember(settings) { mutableStateOf(settings.allowAdb) }
     var input by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Place>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -90,6 +96,16 @@ fun JumpDialog(
         title = { Text(PlaceSearchText.TITLE) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ListItem(
+                    headlineContent = { Text("允許 adb 指定座標") },
+                    supportingContent = { Text("立即生效。可直接取代行程，影響其他 App 的定位。") },
+                    trailingContent = {
+                        Switch(checked = allowAdb, onCheckedChange = {
+                            settings.allowAdb = it
+                            allowAdb = it
+                        })
+                    },
+                )
                 OutlinedTextField(
                     value = input,
                     onValueChange = {

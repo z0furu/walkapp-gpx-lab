@@ -11,6 +11,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.walkapp.AppGraph
 import com.walkapp.auto.AutoRunReporter
@@ -133,18 +134,24 @@ class WalkService : Service() {
                 AutoWakeActivity.serviceHandled(run)
             }
             ACTION_JUMP -> {
-                val point = repo.pendingJump
-                repo.pendingJump = null
+                val fromAdb = intent.hasJumpCoordinates() && JumpSettings(this).allowAdb
+                val point = if (fromAdb) {
+                    intent.jumpCoordinates().also {
+                        if (it == null) Log.w("WalkService", "Ignoring invalid JUMP coordinates")
+                    }
+                } else {
+                    repo.pendingJump.also { repo.pendingJump = null }
+                }
                 if (point == null) {
                     if (repo.state.value.status == WalkStatus.IDLE && finishingRun?.isActive != true) {
                         enterForeground(buildNotification(repo.state.value))
-                        stopSelf()
+                        stopSelfResult(startId)
                     }
                     return START_NOT_STICKY
                 }
                 stopAutoRunReport()
                 runInForeground(WalkState(status = WalkStatus.HOLDING, current = point, anchor = point)) {
-                    controller?.hold(point)
+                    controller?.hold(point, fixed = fromAdb)
                 }
             }
             ACTION_PAUSE, ACTION_RESUME -> {
