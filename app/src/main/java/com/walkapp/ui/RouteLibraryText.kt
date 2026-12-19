@@ -23,7 +23,7 @@ object RouteLibraryText {
 
     fun importError(reason: GpxParser.Reason): String = when (reason) {
         GpxParser.Reason.NOT_GPX -> "匯入 GPX 失敗：不是 GPX 檔"
-        GpxParser.Reason.TOO_FEW_POINTS -> "匯入 GPX 失敗：可用的點少於 2 個，請檢查重複或無效的座標"
+        GpxParser.Reason.TOO_FEW_POINTS -> "匯入 GPX 失敗：可用的點少於 2 個。請匯出軌跡或路線，並檢查重複或無效的座標"
     }
 
     fun saved(name: String): String = "已存成路線「$name」"

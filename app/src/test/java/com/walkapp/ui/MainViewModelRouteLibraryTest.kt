@@ -97,9 +97,25 @@ class MainViewModelRouteLibraryTest {
         val point = """<trkpt lat="0" lon="0"/>"""
         vm.importGpx("<gpx><trk><trkseg>$point$point$point</trkseg></trk></gpx>")
 
-        assertEquals(listOf("匯入 GPX 失敗：可用的點少於 2 個，請檢查重複或無效的座標"), messages)
+        assertEquals(listOf("匯入 GPX 失敗：可用的點少於 2 個。請匯出軌跡或路線，並檢查重複或無效的座標"), messages)
         assertEquals(listOf(start, end), vm.points.value)
         assertEquals(listOf(start, corner, end), vm.plannedRoute.value!!.route.points)
+    }
+
+    @Test
+    fun importGpx_waypointsOnly_suggestsTrackOrRoute_andKeepsCurrentRoute() = runTest(dispatcher) {
+        val vm = newVm()
+        val messages = mutableListOf<String>()
+        backgroundScope.launch { vm.snackbar.toList(messages) }
+        vm.importGpx(gpx)
+        val previous = vm.plannedRoute.value!!
+        messages.clear()
+
+        vm.importGpx("""<gpx><wpt lat="0" lon="0"/><wpt lat="0" lon="0.01"/></gpx>""")
+
+        assertTrue(messages.single().contains("請匯出軌跡或路線"))
+        assertEquals(previous, vm.plannedRoute.value)
+        assertEquals(listOf(start, end), vm.points.value)
     }
 
     @Test
