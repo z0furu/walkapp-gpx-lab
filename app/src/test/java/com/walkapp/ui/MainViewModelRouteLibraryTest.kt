@@ -68,7 +68,20 @@ class MainViewModelRouteLibraryTest {
         assertFalse(planned.isFallback)
         assertFalse(vm.planning.value)
         assertTrue(vm.canStart.value)
-        assertEquals(listOf(RouteLibraryText.imported(planned.route.totalLength)), messages)
+        assertEquals(listOf(RouteLibraryText.imported(planned.route.totalLength, 3)), messages)
+    }
+
+    @Test
+    fun importGpx_countsRetainedPointsAfterDeduplication() = runTest(dispatcher) {
+        val vm = newVm()
+        val messages = mutableListOf<String>()
+        backgroundScope.launch { vm.snackbar.toList(messages) }
+        val point = """<trkpt lat="0" lon="0"/>"""
+
+        vm.importGpx("""<gpx><trk><trkseg>$point$point<trkpt lat="0" lon="0.001"/></trkseg></trk></gpx>""")
+
+        assertEquals(2, vm.plannedRoute.value!!.route.points.size)
+        assertTrue(messages.single().endsWith("保留 2 個點"))
     }
 
     @Test

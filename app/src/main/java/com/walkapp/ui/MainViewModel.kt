@@ -301,7 +301,7 @@ class MainViewModel : ViewModel() {
                 is GpxParser.Result.Ok -> {
                     val route = withContext(parseDispatcher) { Route(result.points) }
                     if (!loadRoute(listOf(result.points.first(), result.points.last()), route)) return@launch
-                    RouteLibraryText.imported(route.totalLength)
+                    RouteLibraryText.imported(route.totalLength, route.points.size)
                 }
             }
             _snackbar.tryEmit(msg)

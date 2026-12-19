@@ -21,6 +21,9 @@ object RouteLibraryText {
 
     fun imported(meters: Double): String = "已匯入 GPX（${km(meters)} km）"
 
+    fun imported(meters: Double, retainedPoints: Int): String =
+        "${imported(meters)} · 保留 $retainedPoints 個點"
+
     fun importError(reason: GpxParser.Reason): String = when (reason) {
         GpxParser.Reason.NOT_GPX -> "匯入 GPX 失敗：不是 GPX 檔"
         GpxParser.Reason.TOO_FEW_POINTS -> "匯入 GPX 失敗：可用的點少於 2 個。請匯出軌跡或路線，並檢查重複或無效的座標"
