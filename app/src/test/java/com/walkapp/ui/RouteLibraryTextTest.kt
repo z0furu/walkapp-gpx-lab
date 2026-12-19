@@ -6,6 +6,11 @@ import org.junit.Test
 
 class RouteLibraryTextTest {
     @Test
+    fun imported_showsDistanceAndRetainedPoints() {
+        assertEquals("已匯入 GPX（1.23 km） · 保留 4 個點", RouteLibraryText.imported(1234.0, 4))
+    }
+
+    @Test
     fun messages() {
         assertEquals("已匯入 GPX（1.23 km）", RouteLibraryText.imported(1234.0))
         assertEquals("匯入 GPX 失敗：不是 GPX 檔", RouteLibraryText.importError(GpxParser.Reason.NOT_GPX))
