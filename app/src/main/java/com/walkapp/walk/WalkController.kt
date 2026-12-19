@@ -101,7 +101,7 @@ class WalkController(
         }
     }
 
-    fun hold(point: LatLng) {
+    fun hold(point: LatLng, fixed: Boolean = false) {
         cancelLoop()
         flushSteps()
         simulator = null
@@ -121,7 +121,7 @@ class WalkController(
             return
         }
 
-        val sim = HoldSimulator(point, random)
+        val sim = HoldSimulator(point, random, fixed)
         holdSimulator = sim
         val first = sim.step(0.0)
         try {

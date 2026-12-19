@@ -54,11 +54,30 @@ class StartupTest {
     }
 
     @Test
-    fun coordinatesInExternalExtrasCannotMoveTheDevice() {
+    fun coordinatesInExternalExtrasCannotMoveTheDeviceByDefault() {
         val controller = Robolectric.buildService(WalkService::class.java).create()
         val request = Intent(WalkService.ACTION_JUMP).putExtra("lat", 0.0).putExtra("lon", 0.0)
         controller.get().onStartCommand(request, 0, 1)
         assertEquals(WalkStatus.IDLE, AppGraph.walkRepository.state.value.status)
+        controller.destroy()
+    }
+
+    @Test
+    fun invalidCoordinatesLeavePendingJumpForManualRequest() {
+        val controller = Robolectric.buildService(WalkService::class.java).create()
+        val service = controller.get()
+        com.walkapp.walk.JumpSettings(service).allowAdb = true
+        val repo = AppGraph.walkRepository
+        val pending = com.walkapp.geo.LatLng(0.0, 0.0)
+        repo.pendingJump = pending
+        service.onStartCommand(Intent(WalkService.ACTION_JUMP).putExtra("lat", 0.0), 0, 7)
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+        assertNotNull(shadowOf(service).lastForegroundNotification)
+        assertEquals(7, shadowOf(service).stopSelfResultId)
+        assertEquals(pending, repo.pendingJump)
+        service.onStartCommand(Intent(WalkService.ACTION_JUMP), 0, 8)
+        assertEquals(pending, repo.state.value.anchor)
+        assertNull(repo.pendingJump)
         controller.destroy()
     }
 }
