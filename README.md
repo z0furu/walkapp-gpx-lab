@@ -62,4 +62,6 @@ Windows 使用 gradlew.bat。輸出為 `app/build/outputs/apk/debug/app-debug.ap
 
 ## 貢獻與授權狀態
 
+開發前請先閱讀 [AgentFlow 開發原則](AGENTS.md#agentflow-開發原則)及同頁的安全與交付規則。本專案直接採用流程原則，無須安裝工具或初始化筆記本。
+
 專案原始碼採 [Apache-2.0](LICENSE)，第三方元件適用其各自條款，見 [第三方說明](THIRD_PARTY.md)。這不是 Google Play 發行版，沒有提供官方 APK。貢獻時，請以合成資料提供重現步驟、預期行為及回歸測試，附上上述建置結果。請勿提交實際位置、裝置識別碼、金鑰、日誌或本機設定。
