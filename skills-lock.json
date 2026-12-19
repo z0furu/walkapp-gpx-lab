@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "agentflow": {
+      "commit": "1e1baa14657e9358cf58c3503384a89574a3b642",
+      "computedHash": "5087dc31b9eb33ff509280821c2ce0c0aa23b9d1cf137b6488bd85d6031391bb",
+      "skillPath": "skills/agentflow/SKILL.md",
+      "source": "agfnow/agentflow",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
