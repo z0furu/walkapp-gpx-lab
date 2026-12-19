@@ -10,3 +10,8 @@ local.properties
 .env
 *.log
 .DS_Store
+
+# AgentFlow local installation and private workspace
+/.agents/skills/agentflow/
+/.agentflow/
+/.aglite-records/

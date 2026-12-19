@@ -62,6 +62,18 @@ Windows 使用 gradlew.bat。輸出為 `app/build/outputs/apk/debug/app-debug.ap
 
 ## 貢獻與授權狀態
 
-開發前請先閱讀 [AgentFlow 開發原則](AGENTS.md#agentflow-開發原則)及同頁的安全與交付規則。本專案直接採用流程原則，無須安裝工具或初始化筆記本。
+開發前請閱讀 [專案規則](AGENTS.md)。使用 AI 協助開發時，請先完成下方的 AgentFlow 設定。
 
 專案原始碼採 [Apache-2.0](LICENSE)，第三方元件適用其各自條款，見 [第三方說明](THIRD_PARTY.md)。這不是 Google Play 發行版，沒有提供官方 APK。貢獻時，請以合成資料提供重現步驟、預期行為及回歸測試，附上上述建置結果。請勿提交實際位置、裝置識別碼、金鑰、日誌或本機設定。
+
+### AgentFlow
+
+在要工作的 checkout 根目錄使用 [Skills CLI](https://github.com/vercel-labs/skills) 還原 [AgentFlow 官方技能](https://github.com/agfnow/agentflow)。每個新 worktree 都要各自安裝一次。單純建置 Android App 可略過。
+
+```sh
+npx skills install -a codex --frozen-lockfile
+```
+
+重新開啟該工作區的 Codex 對話，確認技能清單包含 `agentflow`。一般開發請求會依 [開發流程](AGENTS.md#agentflow-開發流程) 啟用技能。回到相同工作區可輸入 `godev` 接續任務。筆記只存在本機，切換工作區或重新 clone 不會帶入舊筆記。含敏感資訊的請求請先移除敏感內容，並以 `nolog:` 開頭避免記錄該回合。
+
+更新時在專用工作區執行 `npx skills update agentflow --project`，檢查上游變更及 `skills-lock.json` 差異，驗證後透過 PR 提交鎖檔。其他工作區同步後重新執行安裝指令並加上 `--force`，再開新對話。鎖檔讓團隊可還原相同內容，毋須在開發規則中維護版本號。
