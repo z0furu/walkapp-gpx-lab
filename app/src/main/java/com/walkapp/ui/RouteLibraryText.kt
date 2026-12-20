@@ -35,7 +35,7 @@ object RouteLibraryText {
 
     fun loaded(name: String, meters: Double): String = "已載入「$name」（${km(meters)} km）"
 
-    fun empty(): String = "還沒有存路線。規劃好路線後按「$SAVE_BUTTON」。"
+    fun empty(): String = "還沒有儲存的路線。規劃路線或使用「$IMPORT_BUTTON」後，按「$SAVE_BUTTON」即可加入清單。"
 
     fun subtitle(meters: Double, waypointCount: Int): String =
         "${km(meters)} km · $waypointCount 個點"

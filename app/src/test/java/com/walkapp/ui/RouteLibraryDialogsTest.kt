@@ -1,5 +1,6 @@
 package com.walkapp.ui
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -102,7 +103,9 @@ class RouteLibraryDialogsTest {
             SavedRoutesDialog(routes = emptyList(), onLoad = {}, onDelete = {}, onDismiss = {})
         }
 
-        compose.onNodeWithText(RouteLibraryText.empty()).assertExists()
+        compose.onNodeWithText(
+            "還沒有儲存的路線。規劃路線或使用「匯入 GPX」後，按「存成路線」即可加入清單。"
+        ).assertIsDisplayed()
     }
 
     @Test
