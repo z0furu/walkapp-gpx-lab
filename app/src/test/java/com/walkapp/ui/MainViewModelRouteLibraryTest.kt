@@ -110,7 +110,7 @@ class MainViewModelRouteLibraryTest {
         val point = """<trkpt lat="0" lon="0"/>"""
         vm.importGpx("<gpx><trk><trkseg>$point$point$point</trkseg></trk></gpx>")
 
-        assertEquals(listOf("匯入 GPX 失敗：可用的點少於 2 個。請匯出軌跡或路線，並檢查重複或無效的座標"), messages)
+        assertEquals(listOf("匯入 GPX 失敗：可用的點少於 2 個，獨立地標不計入。請匯出軌跡或路線，並檢查重複或無效的座標"), messages)
         assertEquals(listOf(start, end), vm.points.value)
         assertEquals(listOf(start, corner, end), vm.plannedRoute.value!!.route.points)
     }
@@ -126,6 +126,7 @@ class MainViewModelRouteLibraryTest {
 
         vm.importGpx("""<gpx><wpt lat="0" lon="0"/><wpt lat="0" lon="0.01"/></gpx>""")
 
+        assertTrue(messages.single().contains("獨立地標不計入"))
         assertTrue(messages.single().contains("請匯出軌跡或路線"))
         assertEquals(previous, vm.plannedRoute.value)
         assertEquals(listOf(start, end), vm.points.value)
