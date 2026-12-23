@@ -1,5 +1,8 @@
 package com.walkapp.ui
 
+import android.Manifest
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
@@ -28,6 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSensor
+import org.robolectric.shadows.ShadowSensorManager
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -109,11 +114,60 @@ class ControlPanelTest {
     private fun km(meters: Double) = String.format(Locale.US, "%.2f", meters / 1000)
 
     @Test
+    fun sensorComparison_rejectsResetsEvenAboveBaseline() {
+        val start = StepSample(100, 0)
+        val delta = StepSample(110, 50).since(start, null)
+        assertEquals(StepSample(10, 50), delta)
+        assertEquals(null, StepSample(111, 0).since(start, delta))
+        assertEquals(null, StepSample(105, 52).since(start, delta))
+    }
+
+    @Test
+    fun sensorDialog_countsOnlyNewSteps_andFreezesOnStop() {
+        shadowOf(compose.activity.application).grantPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
+        val manager = shadowOf(compose.activity.getSystemService(SensorManager::class.java))
+        val sensor = ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER)
+        manager.addSensor(sensor)
+        fun send(value: Float) {
+            compose.runOnIdle {
+                val event = ShadowSensorManager.createSensorEvent(1)
+                event.sensor = sensor
+                event.values[0] = value
+                manager.sendSensorEventToListeners(event)
+            }
+            compose.waitForIdle()
+        }
+        show(walk = WalkState(steps = 85))
+        compose.onNodeWithText("手機計步測試").performClick()
+        compose.onNodeWithText("開始測試").performClick()
+        send(1000f)
+        send(1012f)
+        compose.onNodeWithText("手機感測  12 步").assertExists()
+        compose.onNodeWithText("模擬估算  0 步").assertExists()
+        compose.onNodeWithText("停止測試").performClick()
+        send(1030f)
+        compose.onNodeWithText("手機感測  12 步").assertExists()
+        compose.onNodeWithText("開始測試").performClick()
+        send(1040f)
+        compose.onNodeWithText("手機感測  0 步").assertExists()
+    }
+
+    @Test
+    fun sensorDialog_opensWithoutStartingWalk() {
+        show()
+        compose.onNodeWithText("手機計步測試").performClick()
+        compose.onNodeWithText("手機感測  —").assertExists()
+        compose.onNodeWithText("模擬估算  —").assertExists()
+        compose.onNodeWithText("關閉").performClick()
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
     fun idle_withoutRoute_showsHint_andLibraryButtons() {
         show()
 
         compose.onNodeWithText("長按地圖加入路線點（至少 2 點）").assertExists()
-        compose.onNodeWithText("今日步數 1200 / 8000").assertExists()
+        compose.onNodeWithText("今日模擬步數（已同步） 1200 / 8000").assertExists()
         compose.onNodeWithText("每日路線：未設定").assertExists()
         compose.onNodeWithText("▶ 開始").assertIsNotEnabled()
         compose.onNodeWithText(RouteLibraryText.IMPORT_BUTTON).assertExists()
