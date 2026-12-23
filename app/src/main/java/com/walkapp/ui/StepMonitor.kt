@@ -48,6 +48,10 @@ private fun StepMonitorDialog(simulated: Long, close: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val manager = remember(context) { context.getSystemService(Context.SENSOR_SERVICE) as SensorManager }
     val sensor = remember(manager) { manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) }
+    val accelerometer = remember(manager) { manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
+    var analysis by remember { mutableStateOf(MotionAnalysis()) }
+    var motion by remember { mutableStateOf<MotionReading?>(null) }
+    var unavailable by remember { mutableStateOf(accelerometer == null) }
     val latestSimulation by rememberUpdatedState(simulated)
     var running by remember { mutableStateOf(false) }
     var start by remember { mutableStateOf<StepSample?>(null) }
@@ -56,11 +60,15 @@ private fun StepMonitorDialog(simulated: Long, close: () -> Unit) {
     var status by remember { mutableStateOf("開始後請允許身體活動權限。") }
 
     fun stop(message: String) {
+        if (motion != null) motion = analysis.snapshot()
         running = false
         status = message
     }
 
     fun begin() {
+        analysis = MotionAnalysis()
+        motion = null
+        unavailable = accelerometer == null
         start = null
         result = null
         status = "等待首次讀值，請先保持手機靜止。"
@@ -77,6 +85,13 @@ private fun StepMonitorDialog(simulated: Long, close: () -> Unit) {
                 override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
                 override fun onSensorChanged(event: SensorEvent) {
                     if (!running) return
+                    if (event.sensor.type == Sensor.TYPE_ACCELEROMETER) {
+                        if (start != null) {
+                            analysis.add(event.timestamp / 1_000_000, event.values)?.let { motion = it }
+                        }
+                        return
+                    }
+                    if (event.sensor.type != Sensor.TYPE_STEP_COUNTER) return
                     val value = event.values.firstOrNull() ?: return
                     if (!value.isFinite() || value < 0) return
                     counter = value.toLong()
@@ -96,6 +111,12 @@ private fun StepMonitorDialog(simulated: Long, close: () -> Unit) {
             try {
                 if (!manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)) {
                     stop("無法啟動計步器，請稍後再試。")
+                } else if (accelerometer != null) {
+                    unavailable = try {
+                        !manager.registerListener(listener, accelerometer, 20_000)
+                    } catch (_: SecurityException) {
+                        true
+                    }
                 }
             } catch (_: SecurityException) {
                 stop("無法讀取計步器，請檢查身體活動權限。")
@@ -120,6 +141,11 @@ private fun StepMonitorDialog(simulated: Long, close: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("手機感測  ${result?.counter?.let { "$it 步" } ?: "—"}", style = MaterialTheme.typography.titleLarge)
                 Text("模擬估算  ${result?.simulated?.let { "$it 步" } ?: "—"}", style = MaterialTheme.typography.titleLarge)
+                when {
+                    unavailable -> Text("無法使用加速度感測器，無搖動分析。")
+                    motion != null -> MotionChart(requireNotNull(motion))
+                    else -> Text("等待三軸加速度讀值，開始時請保持手機靜止。")
+                }
                 Text(if (sensor == null) "此裝置未提供系統計步器。" else status)
                 Text("從首次讀值起比較新增步數。手機可能把晃動算成步數。模擬值來自行程估算，未產生估算時為 0。")
                 Text("請保持畫面開啟。關閉即清除結果，測試不會寫入 Health Connect。")

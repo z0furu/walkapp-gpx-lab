@@ -128,6 +128,8 @@ class ControlPanelTest {
         val manager = shadowOf(compose.activity.getSystemService(SensorManager::class.java))
         val sensor = ShadowSensor.newInstance(Sensor.TYPE_STEP_COUNTER)
         manager.addSensor(sensor)
+        val accelerometer = ShadowSensor.newInstance(Sensor.TYPE_ACCELEROMETER)
+        manager.addSensor(accelerometer)
         fun send(value: Float) {
             compose.runOnIdle {
                 val event = ShadowSensorManager.createSensorEvent(1)
@@ -141,14 +143,26 @@ class ControlPanelTest {
         compose.onNodeWithText("手機計步測試").performClick()
         compose.onNodeWithText("開始測試").performClick()
         send(1000f)
+        compose.runOnIdle {
+            listOf(0f, 2f, -2f, 2f).forEachIndexed { index, x ->
+                val event = ShadowSensorManager.createSensorEvent(3)
+                event.sensor = accelerometer
+                event.timestamp = index * 250_000_000L
+                event.values[0] = x
+                manager.sendSensorEventToListeners(event)
+            }
+        }
+        compose.onNodeWithText("搖動估計  1 次　頻率  2.00 Hz").assertExists()
         send(1012f)
         compose.onNodeWithText("手機感測  12 步").assertExists()
         compose.onNodeWithText("模擬估算  0 步").assertExists()
         compose.onNodeWithText("停止測試").performClick()
         send(1030f)
+        compose.onNodeWithText("搖動估計  1 次　頻率  2.00 Hz").assertExists()
         compose.onNodeWithText("手機感測  12 步").assertExists()
         compose.onNodeWithText("開始測試").performClick()
         send(1040f)
+        compose.onNodeWithText("搖動估計  1 次　頻率  2.00 Hz").assertDoesNotExist()
         compose.onNodeWithText("手機感測  0 步").assertExists()
     }
 
