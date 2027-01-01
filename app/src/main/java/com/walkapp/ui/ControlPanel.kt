@@ -3,6 +3,8 @@ package com.walkapp.ui
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -160,7 +162,7 @@ fun ControlPanel(
     val parsedMinutes = TargetPaceText.parseMinutes(minutesInput)
 
     Surface(modifier = modifier.fillMaxWidth(), tonalElevation = 6.dp) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val isSetup = walk.status.isEditable
             val isActiveWalk = walk.status == WalkStatus.WALKING ||
                 walk.status == WalkStatus.PAUSED ||
@@ -257,8 +259,11 @@ fun ControlPanel(
                     )
                 }
             }
-            TextButton(onClick = { showGoalDialog = true }) {
-                Text("今日步數 ${progress.steps} / ${progress.goal}")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(modifier = Modifier.weight(1f), onClick = { showGoalDialog = true }) {
+                    Text("今日模擬步數（已同步） ${progress.steps} / ${progress.goal}")
+                }
+                StepMonitorButton(walk.steps)
             }
             if (stepsWarning != null) {
                 Text(
