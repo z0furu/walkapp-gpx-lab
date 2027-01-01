@@ -178,4 +178,35 @@ class AutoWalkCompletionTest {
         assertEquals(points, AppGraph.dailyRoute.load()!!.route.points)
         controller.destroy()
     }
+
+    @Test fun dailyHoldAcceptsNextRunAndManualStopReleasesWakeLock() {
+        val points = listOf(LatLng(0.0, 0.0), LatLng(0.0002, 0.0))
+        AppGraph.dailyRoute.save(points, points)
+        val controller = Robolectric.buildService(WalkService::class.java).create()
+        val service = controller.get()
+        val request = Intent(WalkService.ACTION_AUTO_START)
+            .putExtra("returnSpeedTenths", 15).putExtra("holdAtOrigin", true)
+        for (day in 1..2) {
+            val run = "hold-$day"
+            service.onStartCommand(request.putExtra("run", run), 0, day)
+            main.idle()
+            assertEquals(WalkStatus.WALKING, repo.state.value.status)
+            main.idleFor(Duration.ofMinutes(2))
+            val held = repo.state.value
+            assertEquals(WalkStatus.HOLDING, held.status)
+            assertEquals(points.first(), held.current)
+            assertTrue(notificationText(held, "維持位置").contains("維持模擬定位"))
+            assertFalse(shadowOf(service).isForegroundStopped)
+            assertTrue(ReflectionHelpers.getField<PowerManager.WakeLock>(service, "wakeLock").isHeld)
+            val events = File(service.filesDir, "auto_walk_log.jsonl").readLines()
+                .map { JSONObject(it) }.filter { it.getString("run") == run }
+            assertEquals(listOf("TRIGGERED", "STARTED", "ARRIVED"), events.map { it.getString("event") })
+            assertEquals(held.steps, events.last().getLong("steps"))
+        }
+        service.onStartCommand(Intent(WalkService.ACTION_STOP), 0, 3)
+        main.idle()
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+        assertFalse(ReflectionHelpers.getField<PowerManager.WakeLock>(service, "wakeLock").isHeld)
+        controller.destroy()
+    }
 }

@@ -174,7 +174,11 @@ fun ControlPanel(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = "已跳轉 · 維持在 ${anchor.coordsText()}",
+                            text = if (walk.holdingAtOrigin) {
+                                "已回到起點 · 維持模擬定位"
+                            } else {
+                                "已跳轉 · 維持在 ${anchor.coordsText()}"
+                            },
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { onSaveFavorite(anchor) }) {

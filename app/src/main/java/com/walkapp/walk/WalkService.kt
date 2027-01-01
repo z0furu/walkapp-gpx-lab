@@ -108,6 +108,7 @@ class WalkService : Service() {
                 val returnSpeed = if (intent.hasExtra(EXTRA_RETURN_SPEED)) {
                     intent.getIntExtra(EXTRA_RETURN_SPEED, 0)
                 } else null
+                val holdAtOrigin = intent.getBooleanExtra(EXTRA_HOLD_AT_ORIGIN, false) && returnSpeed != null
                 val run = intent.getStringExtra(EXTRA_RUN)?.takeIf { it.isNotBlank() }
                     ?: "app-${System.currentTimeMillis()}"
                 reporter.triggered(run, steps, minutes)
@@ -130,7 +131,8 @@ class WalkService : Service() {
                                 route = route,
                                 target = target,
                                 returnSpeed = result.returnSpeed,
-                                onAutoArrived = ::finishAutoRun,
+                                holdAtOrigin = holdAtOrigin,
+                                onAutoArrived = if (holdAtOrigin) reporter::arrived else ::finishAutoRun,
                             )
                         }
                     }
@@ -330,6 +332,7 @@ class WalkService : Service() {
         const val ACTION_PAUSE = "com.walkapp.PAUSE"
         const val ACTION_RESUME = "com.walkapp.RESUME"
         const val ACTION_STOP = "com.walkapp.STOP"
+        const val EXTRA_HOLD_AT_ORIGIN = "holdAtOrigin"
         const val EXTRA_RETURN_SPEED = "returnSpeedTenths"
         const val EXTRA_STEPS = "steps"
         const val EXTRA_MINUTES = "minutes"
@@ -342,6 +345,7 @@ class WalkService : Service() {
 
 internal fun notificationText(state: WalkState, label: String, auto: Boolean = false): String {
     val body = when {
+        state.holdingAtOrigin -> "已回到起點 · 維持模擬定位 · ${state.steps} 步"
         state.status == WalkStatus.HOLDING && state.anchor != null ->
             "$label · ${state.anchor.coordsText()}"
         state.targetSteps != null ->

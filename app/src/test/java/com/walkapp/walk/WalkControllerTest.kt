@@ -900,4 +900,57 @@ class WalkControllerTest {
         assertEquals(0.5, repo.state.value.speed, 0.0)
         controller.stop()
     }
+
+    @Test fun returnHoldKeepsExactFixWithoutWritingOrRestartingProvider() = runTest {
+        val sink = FakeSink()
+        val repo = WalkRepository()
+        val steps = FakeStepsSink()
+        val controller = WalkController(
+            sink, repo, backgroundScope, Random(53), stepsWriter = createStepsWriter(steps),
+            writeScope = backgroundScope, nowMillis = { currentTime }, zone = ZoneOffset.UTC,
+        )
+        val loop = Route(straight(25.0).points + origin)
+        val arrivals = mutableListOf<Long>()
+        controller.start(loop, returnSpeed = 1.5, holdAtOrigin = true) { arrivals.add(it) }
+        advanceTimeBy(90_000)
+        val held = repo.state.value
+        assertEquals(WalkStatus.HOLDING, held.status)
+        assertTrue(held.holdingAtOrigin)
+        assertEquals(origin, held.anchor)
+        assertTrue(held.steps > 0)
+        assertEquals(held.steps, steps.written.sumOf { it.steps })
+        val writes = steps.written.toList()
+        val before = sink.pushed.size
+        advanceTimeBy(180_000)
+        assertEquals(held, repo.state.value)
+        assertEquals(listOf(held.steps), arrivals)
+        assertEquals(writes, steps.written)
+        assertEquals(before + 180, sink.pushed.size)
+        assertTrue(sink.pushed.drop(before).all { it.latLng == origin && it.speed == 0.0 })
+        assertEquals(0, sink.stopped)
+        controller.start(loop, returnSpeed = 1.5, holdAtOrigin = true) { arrivals.add(it) }
+        assertEquals(1, sink.started)
+        assertEquals(0L, repo.state.value.steps)
+        advanceTimeBy(90_000)
+        assertEquals(2, arrivals.size)
+        controller.stop()
+        val finalCount = sink.pushed.size
+        advanceTimeBy(5000)
+        assertEquals(finalCount, sink.pushed.size)
+        assertEquals(1, sink.stopped)
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+    }
+
+    @Test fun revokedMockPermissionEndsDailyHold() = runTest {
+        val sink = FakeSink(throwOnPushNumber = 60)
+        val repo = WalkRepository()
+        val controller = WalkController(sink, repo, backgroundScope, Random(1))
+        controller.start(Route(straight(5.0).points + origin), returnSpeed = 1.5, holdAtOrigin = true) {}
+        advanceTimeBy(30000)
+        assertTrue(repo.state.value.holdingAtOrigin)
+        advanceTimeBy(35000)
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+        assertEquals("MOCK_NOT_ALLOWED", repo.state.value.error)
+        assertEquals(1, sink.stopped)
+    }
 }
