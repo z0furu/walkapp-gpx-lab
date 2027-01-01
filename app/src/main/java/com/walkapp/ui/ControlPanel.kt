@@ -245,6 +245,8 @@ fun ControlPanel(
                         )
                     }
                 }
+            } else if (isActiveWalk && walk.returningToStart) {
+                Text("每日路線 · 回到起點後結束 · ${walk.speed} m/s")
             } else if ((isSetup && paceMode == PaceMode.MANUAL) ||
                 (isActiveWalk && walk.targetSteps == null)
             ) {

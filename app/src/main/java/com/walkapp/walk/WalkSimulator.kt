@@ -17,6 +17,8 @@ data class WalkSample(
 
 class WalkSimulator(private val route: Route, private val random: Random) {
 
+    val destination: LatLng get() = route.points.last()
+
     private val speedNoise = SmoothNoise(0.85, 1.15, 0.03, random)
     private val driftNoise = SmoothNoise(-1.5, 1.5, 0.3, random)
     private val accuracyNoise = SmoothNoise(3.0, 8.0, 0.5, random)

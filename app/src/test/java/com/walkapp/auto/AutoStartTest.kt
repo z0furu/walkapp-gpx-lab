@@ -121,4 +121,29 @@ class AutoStartTest {
             decideAutoStart(3000L, 30, null, WalkStatus.WALKING),
         )
     }
+
+    @Test fun returnTraversesAllPointsBackwardsWithoutChangingSavedRoute() {
+        val points = listOf(LatLng(0.0, 0.0), LatLng(0.001, 0.0), LatLng(0.001, 0.001))
+        val daily = sampleDaily.copy(route = Route(points))
+        val result = decideAutoStart(null, null, daily, WalkStatus.IDLE, 15) as AutoStartResult.Start
+        assertEquals(points + listOf(points[1], points[0]), result.route.points)
+        assertEquals(points, daily.route.points)
+        assertEquals(null, result.target)
+        assertEquals(1.5, result.returnSpeed)
+        val closed = daily.copy(route = result.route)
+        val lap = decideAutoStart(null, null, closed, WalkStatus.IDLE, 5) as AutoStartResult.Start
+        assertSame(closed.route, lap.route)
+    }
+
+    @Test fun returnRejectsMixedOrInvalidArgumentsAndBusyState() {
+        val bad = AutoStartResult.Reject("BAD_ARGS")
+        for (speed in listOf(0, 4, 16)) {
+            assertEquals(bad, decideAutoStart(null, null, sampleDaily, WalkStatus.IDLE, speed))
+        }
+        assertEquals(bad, decideAutoStart(100L, 2, sampleDaily, WalkStatus.IDLE, 10))
+        assertEquals(AutoStartResult.Reject("NO_ROUTE"), decideAutoStart(null, null, null, WalkStatus.IDLE, 10))
+        for (status in listOf(WalkStatus.WALKING, WalkStatus.PAUSED)) {
+            assertEquals(AutoStartResult.Reject("BUSY"), decideAutoStart(null, null, sampleDaily, status, 10))
+        }
+    }
 }

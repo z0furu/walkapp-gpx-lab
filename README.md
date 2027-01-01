@@ -41,6 +41,7 @@ adb shell am start-foreground-service -n com.walkapp/.walk.WalkService \
 只有自行設定的受信任系統呼叫端才需要這項功能。先在 App 確認合成路線，選「設為每日路線」。這只會儲存路線，沒有內建時間表。若不用排程，請勿設定外部呼叫端。若已有外部工作，需在該呼叫端停用。
 
 - `com.walkapp/.walk.WalkService` 接受明確的前景服務 Intent，動作為 `com.walkapp.AUTO_START`。參數為 `steps`（Long）、`minutes`（Int）及 `run`（不含個資的識別字串）。參數無效、無可用每日路線或正在走路、暫停時會拒絕。已抵達或維持位置可能被新行程接替。成功抵達會自動收尾。
+- 同一排程入口也可傳入 `run` 與 `returnSpeedTenths`（Int，5～15，單位為 0.1 m/s）。此模式不可同時指定 `steps` 或 `minutes`。沿每日路線走至終點後原路折返，首尾座標相同時只走一圈。模擬步數與時間依實際行程累計，正常抵達起點後停止模擬定位。手動停止、權限撤銷或錯誤會中止行程。
 - 選用的透明頁 `com.walkapp/.ui.AutoWakeActivity` 接收相同的 `run` 和 `wakeDelay`（秒數字串），只等待服務回應或逾時，單獨開啟不會開始行走。兩個元件都要求 `android.permission.DUMP`。排程不會代為請求健康權限。
 - 行程事件記在應用程式私有檔案中，可能含時間、識別字串、目標、距離、步數、結果及警告。追加時清理逾 30 日或超過 500 筆的紀錄。請勿分享日誌。此專案不提供裝置管理或排程安裝腳本。
 
