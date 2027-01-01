@@ -37,8 +37,11 @@ class WalkController(
     fun start(
         route: Route,
         target: PaceTarget? = null,
+        returnSpeed: Double? = null,
         onAutoArrived: ((steps: Long) -> Unit)? = null,
     ) {
+        require(returnSpeed == null || (target == null && onAutoArrived != null &&
+            returnSpeed in TargetPace.MIN_SPEED..TargetPace.MAX_SPEED && route.points.first() == route.points.last()))
         cancelLoop()
         flushSteps()
         holdSimulator = null
@@ -77,11 +80,11 @@ class WalkController(
         } else {
             simRoute = route
             simulator = WalkSimulator(route, random)
-            accumulator = stepsWriter?.let { StepAccumulator(random, zone) }
+            accumulator = if (returnSpeed != null || stepsWriter != null) StepAccumulator(random, zone) else null
             adjuster = null
             targetSteps = null
-            this.onAutoArrived = null
-            initialSpeed = repo.baseSpeed.value
+            this.onAutoArrived = if (returnSpeed != null) onAutoArrived else null
+            initialSpeed = returnSpeed ?: repo.baseSpeed.value
         }
         repo.state.value = WalkState(
             status = WalkStatus.WALKING,
@@ -91,6 +94,7 @@ class WalkController(
             steps = 0L,
             targetSteps = targetSteps,
             speed = initialSpeed,
+            returningToStart = returnSpeed != null,
         )
 
         job = scope.launch {
@@ -201,7 +205,8 @@ class WalkController(
 
     private fun tick() {
         val sim = simulator ?: return
-        val status = repo.state.value.status
+        val state = repo.state.value
+        val status = state.status
         if (status == WalkStatus.IDLE) return
 
         val adj = adjuster
@@ -220,8 +225,12 @@ class WalkController(
             }
             currentSpeed = adj.speed
         } else {
-            currentSpeed = repo.baseSpeed.value
-            sample = sim.step(1.0, currentSpeed, moving = status == WalkStatus.WALKING)
+            currentSpeed = if (state.returningToStart) state.speed else repo.baseSpeed.value
+            val next = sim.step(1.0, currentSpeed, moving = status == WalkStatus.WALKING)
+            sample = if (state.returningToStart && next.arrived) {
+                // Suppress simulated lateral drift on the last fix before releasing providers.
+                next.copy(latLng = sim.destination, speed = 0.0)
+            } else next
         }
 
         try {
@@ -245,7 +254,7 @@ class WalkController(
         }
         if (arrived && status != WalkStatus.ARRIVED) {
             flushSteps()
-            if (goal != null && acc != null) {
+            if (acc != null) {
                 onAutoArrived?.let { complete ->
                     onAutoArrived = null
                     complete(acc.totalSteps)
@@ -262,6 +271,7 @@ class WalkController(
             total = total,
             steps = acc?.totalSteps ?: 0L,
             targetSteps = goal,
+            returningToStart = state.returningToStart,
             speed = currentSpeed,
         )
     }

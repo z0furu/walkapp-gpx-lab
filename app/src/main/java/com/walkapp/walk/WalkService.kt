@@ -105,10 +105,13 @@ class WalkService : Service() {
             ACTION_AUTO_START -> {
                 val steps = if (intent.hasExtra(EXTRA_STEPS)) intent.getLongExtra(EXTRA_STEPS, 0L) else null
                 val minutes = if (intent.hasExtra(EXTRA_MINUTES)) intent.getIntExtra(EXTRA_MINUTES, 0) else null
+                val returnSpeed = if (intent.hasExtra(EXTRA_RETURN_SPEED)) {
+                    intent.getIntExtra(EXTRA_RETURN_SPEED, 0)
+                } else null
                 val run = intent.getStringExtra(EXTRA_RUN)?.takeIf { it.isNotBlank() }
                     ?: "app-${System.currentTimeMillis()}"
                 reporter.triggered(run, steps, minutes)
-                when (val result = decideAutoStart(steps, minutes, AppGraph.dailyRoute.load(), repo.state.value.status)) {
+                when (val result = decideAutoStart(steps, minutes, AppGraph.dailyRoute.load(), repo.state.value.status, returnSpeed)) {
                     is AutoStartResult.Reject -> {
                         reporter.rejected(run, result.reason)
                         if (repo.state.value.status == WalkStatus.IDLE && finishingRun?.isActive != true) {
@@ -121,11 +124,12 @@ class WalkService : Service() {
                         val target = result.target
                         repo.pendingRoute = route
                         repo.stepsWarning.value = null
-                        reporter.started(run, route.totalLength, target.steps, target.minutes.toInt())
-                        runInForeground(walkingState(route, target.steps)) {
+                        reporter.started(run, route.totalLength, target?.steps, target?.minutes?.toInt(), result.returnSpeed)
+                        runInForeground(walkingState(route, target?.steps)) {
                             controller?.start(
                                 route = route,
                                 target = target,
+                                returnSpeed = result.returnSpeed,
                                 onAutoArrived = ::finishAutoRun,
                             )
                         }
@@ -326,6 +330,7 @@ class WalkService : Service() {
         const val ACTION_PAUSE = "com.walkapp.PAUSE"
         const val ACTION_RESUME = "com.walkapp.RESUME"
         const val ACTION_STOP = "com.walkapp.STOP"
+        const val EXTRA_RETURN_SPEED = "returnSpeedTenths"
         const val EXTRA_STEPS = "steps"
         const val EXTRA_MINUTES = "minutes"
         const val EXTRA_RUN = "run"

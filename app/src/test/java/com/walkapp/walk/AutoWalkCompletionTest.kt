@@ -153,4 +153,29 @@ class AutoWalkCompletionTest {
         assertEquals(LatLng(1.25, -2.5), repo.state.value.current)
         controller.destroy()
     }
+
+    @Test fun returnIntentCompletesAfterBothLegsAndReleasesResources() {
+        val points = listOf(LatLng(0.0, 0.0), LatLng(0.001, 0.0))
+        AppGraph.dailyRoute.save(points, points)
+        val controller = Robolectric.buildService(WalkService::class.java).create()
+        val service = controller.get()
+        service.onStartCommand(Intent("com.walkapp.AUTO_START")
+            .putExtra("run", "round-trip").putExtra("returnSpeedTenths", 15), 0, 1)
+        main.idleFor(Duration.ofSeconds(100))
+        assertEquals(WalkStatus.WALKING, repo.state.value.status)
+        assertTrue(repo.state.value.returningToStart)
+        assertEquals(points + points.first(), repo.pendingRoute!!.points)
+        main.idleFor(Duration.ofMinutes(3))
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+        assertTrue(shadowOf(service).isForegroundStopped)
+        assertTrue(shadowOf(service).notificationShouldRemoved)
+        assertFalse(ReflectionHelpers.getField<PowerManager.WakeLock>(service, "wakeLock").isHeld)
+        val events = File(service.filesDir, "auto_walk_log.jsonl").readLines()
+            .map { JSONObject(it) }.filter { it.getString("run") == "round-trip" }
+        assertEquals(listOf("TRIGGERED", "STARTED", "ARRIVED"), events.map { it.getString("event") })
+        assertEquals(1.5, events[1].getDouble("returnSpeed"), 0.0)
+        assertTrue(events.last().getLong("steps") > 0)
+        assertEquals(points, AppGraph.dailyRoute.load()!!.route.points)
+        controller.destroy()
+    }
 }

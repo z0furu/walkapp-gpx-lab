@@ -869,4 +869,35 @@ class WalkControllerTest {
         runCurrent()
         assertEquals(WalkStatus.ARRIVED, repo.state.value.status)
     }
+
+    @Test fun scheduledReturnPassesStepGoalAndFinishesAtExactOrigin() = runTest {
+        val sink = FakeSink()
+        val repo = WalkRepository()
+        val controller = WalkController(sink, repo, backgroundScope, Random(7), nowMillis = { currentTime })
+        val route = Route(listOf(origin, GeoMath.offset(origin, 90.0, 4800.0), origin))
+        val arrivals = mutableListOf<Long>()
+        controller.start(route, returnSpeed = 1.5, onAutoArrived = { arrivals.add(it) })
+        advanceTimeBy(5000)
+        controller.pause()
+        val paused = repo.state.value.remaining
+        advanceTimeBy(5000)
+        assertEquals(paused, repo.state.value.remaining, 0.0)
+        repo.baseSpeed.value = 0.5
+        controller.resume()
+        advanceTimeBy(6000000)
+        assertEquals(WalkStatus.WALKING, repo.state.value.status)
+        assertEquals(1.5, repo.state.value.speed, 0.0)
+        assertTrue(repo.state.value.steps > 10000)
+        advanceTimeBy(3000000)
+        assertTrue(arrivals.single() > 10000)
+        assertTrue(sink.pushed.any { GeoMath.distance(origin, it.latLng) > 4795.0 })
+        assertEquals(origin, sink.pushed.last().latLng)
+        assertEquals(0.0, sink.pushed.last().speed, 0.0)
+        assertEquals(1, sink.stopped)
+        assertEquals(WalkStatus.IDLE, repo.state.value.status)
+        controller.start(straight(50.0))
+        advanceTimeBy(3000)
+        assertEquals(0.5, repo.state.value.speed, 0.0)
+        controller.stop()
+    }
 }

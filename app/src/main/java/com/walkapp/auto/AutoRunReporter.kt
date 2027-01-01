@@ -33,7 +33,7 @@ class AutoRunReporter(
     }
 
     @Synchronized
-    fun started(run: String, routeMeters: Double, targetSteps: Long, minutes: Int) {
+    fun started(run: String, routeMeters: Double, targetSteps: Long?, minutes: Int?, returnSpeed: Double? = null) {
         val previous = currentRun
         if (previous != null) {
             safeAppend(
@@ -47,7 +47,9 @@ class AutoRunReporter(
         safeAppend(
             run = run,
             event = AutoEvent.STARTED,
-            fields = mapOf(
+            fields = if (returnSpeed != null) {
+                mapOf("routeMeters" to routeMeters, "returnSpeed" to returnSpeed)
+            } else mapOf(
                 "routeMeters" to routeMeters,
                 "targetSteps" to targetSteps,
                 "minutes" to minutes,
