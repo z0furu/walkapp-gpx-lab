@@ -38,16 +38,19 @@ class WalkController(
         route: Route,
         target: PaceTarget? = null,
         returnSpeed: Double? = null,
+        holdAtOrigin: Boolean = false,
         onAutoArrived: ((steps: Long) -> Unit)? = null,
     ) {
+        require(!holdAtOrigin || returnSpeed != null)
         require(returnSpeed == null || (target == null && onAutoArrived != null &&
             returnSpeed in TargetPace.MIN_SPEED..TargetPace.MAX_SPEED && route.points.first() == route.points.last()))
         cancelLoop()
         flushSteps()
+        val reuseProvider = holdSimulator != null && repo.state.value.holdingAtOrigin
         holdSimulator = null
         this.onAutoArrived = null
         try {
-            sink.start()
+            if (!reuseProvider) sink.start()
         } catch (e: SecurityException) {
             stopWithError("MOCK_NOT_ALLOWED")
             return
@@ -100,7 +103,7 @@ class WalkController(
         job = scope.launch {
             while (isActive) {
                 delay(1000)
-                tick()
+                if (holdSimulator != null) holdTick() else tick(holdAtOrigin)
             }
         }
     }
@@ -203,7 +206,7 @@ class WalkController(
         repo.state.value = state.copy(current = sample.latLng)
     }
 
-    private fun tick() {
+    private fun tick(holdAtOrigin: Boolean) {
         val sim = simulator ?: return
         val state = repo.state.value
         val status = state.status
@@ -258,7 +261,21 @@ class WalkController(
                 onAutoArrived?.let { complete ->
                     onAutoArrived = null
                     complete(acc.totalSteps)
-                    release()
+                    if (holdAtOrigin) {
+                        // The final fix is already at the origin. Keep the same provider and loop.
+                        simulator = null
+                        accumulator = null
+                        holdSimulator = HoldSimulator(sample.latLng, random, fixed = true)
+                        repo.state.value = WalkState(
+                            status = WalkStatus.HOLDING,
+                            current = sample.latLng,
+                            anchor = sample.latLng,
+                            holdingAtOrigin = true,
+                            steps = acc.totalSteps,
+                        )
+                    } else {
+                        release()
+                    }
                     return
                 }
             }

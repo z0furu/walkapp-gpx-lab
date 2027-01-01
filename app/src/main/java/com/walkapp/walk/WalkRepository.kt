@@ -25,6 +25,7 @@ data class WalkState(
     val speed: Double = 0.0,
     val anchor: LatLng? = null,
     val returningToStart: Boolean = false,
+    val holdingAtOrigin: Boolean = false,
 )
 
 class WalkRepository {
