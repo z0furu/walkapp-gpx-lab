@@ -3,6 +3,11 @@ package com.walkapp.ui
 import android.Manifest
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
@@ -34,7 +39,6 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowSensor
 import org.robolectric.shadows.ShadowSensorManager
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * 控制面板的畫面測試（Robolectric，在 JVM 上跑）。
@@ -80,17 +84,18 @@ class ControlPanelTest {
         savedRoutes: List<SavedRoute> = emptyList(),
         onLoadRoute: (SavedRoute) -> Unit = { events += "load:${it.name}" },
     ) {
+        val selectedSpeed = mutableStateOf(speed)
         compose.setContent {
             ControlPanel(
                 walk = walk,
                 planned = planned,
                 planning = false,
                 canStart = canStart,
-                speed = speed,
+                speed = selectedSpeed.value,
                 progress = DailyProgress(steps = 1200, goal = 8000),
                 stepsWarning = null,
                 dailyRoute = null,
-                onSpeedChange = {},
+                onSpeedChange = { selectedSpeed.value = it },
                 onGoalChange = {},
                 onClear = { events += "clear" },
                 onStart = { events += "start" },
@@ -195,12 +200,16 @@ class ControlPanelTest {
     fun plannedRoute_showsDistanceAndTime_andStarts() {
         show(planned = PlannedRoute(route, isFallback = false), canStart = true, speed = 1.0)
 
-        val minutes = (route.totalLength / 1.0 / 60).roundToInt()
-        compose.onNodeWithText("距離 ${km(route.totalLength)} km · 約 $minutes 分").assertExists()
+        val initial = requireNotNull(routeEstimateText(route.totalLength, 1.0, false))
+        compose.onNodeWithText(initial).assertExists()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1.5f) }
+        compose.onNodeWithText(initial).assertDoesNotExist()
+        compose.onNodeWithText(requireNotNull(routeEstimateText(route.totalLength, 1.5, false))).assertExists()
         compose.onNodeWithText(RouteLibraryText.SAVE_BUTTON).assertExists()
         compose.onNodeWithText("重新規劃").assertDoesNotExist()
 
-        compose.onNodeWithText("▶ 開始").assertIsEnabled().performClick()
+        compose.onNodeWithText("▶ 開始").assertIsEnabled().performScrollTo().performClick()
 
         assertEquals(listOf("start"), events)
     }

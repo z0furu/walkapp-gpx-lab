@@ -196,11 +196,11 @@ fun ControlPanel(
                     "距離 ${formatKm(walk.total)} km · 剩 ${formatKm(walk.remaining)} km"
                 planning -> "規劃路線中…"
                 total == null -> "長按地圖加入路線點（至少 2 點）"
-                paceMode == PaceMode.TARGET -> "距離 ${formatKm(total)} km"
-                else -> {
-                    val minutes = (total / speed / 60).roundToInt()
-                    "距離 ${formatKm(total)} km · 約 $minutes 分"
+                isSetup && paceMode == PaceMode.MANUAL -> {
+                    val points = planned.route.points
+                    routeEstimateText(total, speed, points.first() == points.last()) ?: "距離 ${formatKm(total)} km"
                 }
+                else -> "距離 ${formatKm(total)} km"
             }
             Text(summary)
             if (isSetup) {
